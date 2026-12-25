@@ -164,6 +164,11 @@ dialog::backdrop{background:rgba(0,0,0,.42)}
 .tip p{margin:0 0 6px; font-size:14px; line-height:1.45}
 .tip .why{font-size:13px; color:var(--muted); line-height:1.45}
 .tip a{display:inline-block; margin-top:7px; color:var(--sea); text-decoration:none; font-size:13px; font-weight:600}
+a.geo,.tip a.geo{display:inline; margin:0; font:inherit; color:inherit; text-decoration:underline; text-decoration-color:var(--sea); text-decoration-thickness:1.5px; text-underline-offset:3px}
+a.geo:hover{color:var(--sea)}
+.spots{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px}
+.spots a.spot,.tip .spots a.spot{display:inline-flex; align-items:center; gap:5px; margin:0; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:6px 11px; font-size:12.5px; font-weight:500; color:var(--ink); text-decoration:none}
+.spot svg{width:13px; height:13px; flex:none; color:var(--sea)}
 .note{font-size:12.5px; color:var(--muted); line-height:1.5; margin:8px 0 0}
 .note.warn{color:var(--wait)} .note.err{color:var(--late)} .note.ok{color:var(--ok)}
 
@@ -458,6 +463,82 @@ const DAYS = [
  {d:"2027-02-20", p:"bk", t:"Domov", l:[["~6:00","Grab na Suvarnabhumi"],["10:20","Bangkok → Istanbul, TK65"],["18:25","prílet Praha, TK1769"]]}
 ];
 
+/* Places that turn into Google Maps links wherever their name appears in a text (also in texts edited in the app).
+   [pattern, label, Maps query, place id, 1 = town/island: linked in text, left out of the lists of places].
+   Order matters: a longer name goes before the shorter one it contains. */
+const GEO = [
+ ["Baan Pordeedin", "Baan Pordeedin", "Baan Pordeedin Chiang Rai"],
+ ["At Home At Chiang Mai", "At Home At Chiang Mai", "At Home At Chiang Mai"],
+ ["Benjamin['’]s Hut", "Benjamin's Hut", "Benjamin's Hut Koh Phangan"],
+ ["Amity(?: Beach Resort)?", "Amity Beach Resort", "Amity Beach Resort Lamai Koh Samui"],
+ ["Sand Beach(?: Bungalow)?", "Sand Beach Bungalow", "Sand Beach Bungalow Ao Nang"],
+ ["Double B(?: Hostel)?", "Double B Hostel", "Double B Hostel Bangkok"],
+ ["Biely chrám|Biel(?:eho|emu|om) chrám(?:u|e)|Wat Rong Khun", "Biely chrám", "Wat Rong Khun", "ChIJD5RZzt-31zARo7esjg3V_Co"],
+ ["Modrý chrám|Modr(?:ého|ému|om) chrám(?:u|e)|Wat Rong Suea Ten", "Modrý chrám", "Wat Rong Suea Ten", "ChIJERD0pfEG1zARLAVNEwcKLOc"],
+ ["Baan Dam", "Baan Dam", "Baan Dam Museum", "ChIJAQAAAFAA1zARlrvp9yTMeoE"],
+ ["night baza+r", "Night bazaar", "Chiang Rai Night Bazaar", "ChIJI1KFhmcG1zARx6hSmnczoCI"],
+ ["Khun Korn(?: Waterfall)?", "Khun Korn Waterfall", "Khun Korn Waterfall", "ChIJa1Ih_1YX1zARWyoiAPeReSY"],
+ ["terminál(?:u|i)? 1", "Autobusový terminál 1", "Chiang Rai Bus Terminal 1", "ChIJ2dN0jGcG1zARyRw_xJ9uJn0"],
+ ["Suwannee", "Suwannee Cooking Class", "Suwannee Thai Cooking Class Chiang Rai", "ChIJGemuUOwF1zAR2HBBwQfncIA"],
+ ["(?:Chiang Mai )?Arcade", "Chiang Mai Arcade (terminál 3)", "Chiang Mai Bus Terminal 3", "ChIJW6xzNEol2jARx_xh5WeXweI"],
+ ["Old Town(?:u|e)?", "Old Town Chiang Mai", "Old City Chiang Mai"],
+ ["Doi Suthep", "Doi Suthep", "Wat Phra That Doi Suthep", "ChIJtd3x37U52jARIX7FrlxMhp0"],
+ ["Wat Pha La[td]", "Wat Pha Lat", "Wat Pha Lat Chiang Mai", "ChIJ66D0IBo62jARiGi7NFub710"],
+ ["Monk['’]s Trail", "Monk's Trail (štart)", "Monk's Trail trailhead Chiang Mai", "ChIJR9ptcwA72jARNEMIpBVRrAc"],
+ ["ZOO", "ZOO Chiang Mai", "Chiang Mai Zoo", "ChIJfzcy60A62jARuJ9N3_cTQRY"],
+ ["Sticky Waterfalls?(?: \\(Bua Thong\\))?|Bua Thong", "Sticky Waterfalls", "Bua Tong Sticky Waterfalls", "ChIJu1M68-cb2jARc3Tlb3ICDkw"],
+ ["Samoeng(?: loop)?", "Samoeng (vyhliadka)", "Samoeng Forest viewpoint", "ChIJ3_9ArtpG2jARwZDLojwxjOA"],
+ ["Mon Jam", "Mon Jam", "Mon Jam Mae Rim", "ChIJYWGsgGNA2jARmYJ-XQLssKs"],
+ ["Huay Tung Tao", "Huay Tung Tao", "Huay Tung Tao", "ChIJCVqAJvI72jARjRv4kk8BNDA"],
+ ["Kew Mae Pan", "Kew Mae Pan", "Kew Mae Pan Nature Trail", "ChIJmZWlzYIA2zARleE76rbb8WM"],
+ ["Ang Ka", "Ang Ka", "Ang Ka Nature Trail", "ChIJHXoXXHIA2zARfsawBGeiXPg"],
+ ["Royal Chedis", "Royal Chedis", "Royal Pagodas Doi Inthanon", "ChIJG2OCIpwA2zARklbFe4nSPvU"],
+ ["Pha Dok Siew", "Pha Dok Siew", "Pha Dok Siew Nature Trail", "ChIJhSEu-sqr2zAREqTC79IJeH8"],
+ ["najvyšší bod Thajska", "Najvyšší bod Thajska", "Doi Inthanon Summit", "ChIJDw-vqJ-q2zAR4OrzMj-sxZs"],
+ ["(?:Doi )?Inthanon(?:u|e)?", "Doi Inthanon", "Doi Inthanon National Park", "ChIJ_2FUVZWr2zARW5cz-sRD41Q"],
+ ["Doi Pui", "Doi Pui", "Hmong Doi Pui Village", "ChIJAarce7M52jARBSmSPVjVVYo"],
+ ["Thai Akha Kitchen", "Thai Akha Kitchen", "Thai Akha Kitchen Chiang Mai", "ChIJO87DzZo62jARWASv78auD0o"],
+ ["Zabb E Lee", "Zabb E Lee", "Zabb E Lee Thai Cooking School", "ChIJ3x3B6ZA62jARvdzTBB6KPUg"],
+ ["Asia Scenic", "Asia Scenic", "Asia Scenic Thai Cooking School", "ChIJx00YgaI62jARiP_kVGvSCqE"],
+ ["Smile Organic Farm", "Smile Organic Farm", "Smile Organic Farm Cooking School", "ChIJPbZ43p462jARYijDCPu4UJM"],
+ ["San Kamphaeng", "San Kamphaeng", "San Kamphaeng Hot Springs", "ChIJhc99mFSI2TARj6okSlMe5Ik"],
+ ["Surat Thani", "Letisko Surat Thani", "Surat Thani International Airport", "ChIJj0uI4UirVjARa3vYQQcWlhQ"],
+ ["Thong Sal[ay]", "Thong Sala (prístav)", "Thong Sala Pier", "ChIJObrWfX3-VDARcYWK2dLZP6c"],
+ ["Than Sadet", "Than Sadet", "Than Sadet Waterfall", "ChIJI8hmjV39VDAR64XgrHnaB84"],
+ ["Phaeng", "Phaeng", "Phaeng Waterfall Koh Phangan", "ChIJJ2Qk2pT9VDARXJQlOj7MEbU"],
+ ["Domsil[ay]", "Domsila (vyhliadka)", "Dom Sila Viewpoint", "ChIJbydbAZ39VDARx_DXM_Jr7JI"],
+ ["Than Prawet", "Than Prawet", "Than Prawet Waterfall", "ChIJVWWlhpICVTARqCztllBpxvw"],
+ ["Wang Sai", "Wang Sai", "Wang Sai Waterfall Koh Phangan", "ChIJdVbf9IQBVTARalX4G67Rp_A"],
+ ["(?:Koh )?Nang ?Yuan", "Nang Yuan", "Koh Nang Yuan", "ChIJMTP32lKfVTARedHNqkVkRW0"],
+ ["Koh Tao", "Koh Tao", "Koh Tao", "ChIJ53AuMsChVTARQVNuu1Tz1Yo"],
+ ["Bangrak(?:u|e)?", "Bangrak (prístav)", "Bangrak Seatran Pier", "ChIJ48WwaBLwVDAROhyix9LN7Vc"],
+ ["Nathon(?:u|e)?", "Nathon (Lomprayah)", "Lomprayah Nathon Pier", "ChIJlRoDtbL3VDARKNRClvoJuoM"],
+ ["Lamai", "Lamai", "Lamai Beach", "ChIJRaxlSU_yVDARaN2w-bDYhfk"],
+ ["Fisherman['’]s Village", "Fisherman's Village", "Fisherman's Village Bophut Koh Samui"],
+ ["Na Muang 2", "Na Muang 2", "Na Muang Waterfall 2", "ChIJK7Kzigr0VDARC9OOPb0ZT5c"],
+ ["Na Muang(?: 1)?", "Na Muang 1", "Na Muang Waterfall 1", "ChIJs4JYrs3zVDAR8YtHyZlFJ_M"],
+ ["Hin Ta(?: a Hin Yai)?|Hin Yai", "Hin Ta a Hin Yai", "Hin Ta Hin Yai", "ChIJi_MqvFPyVDARyZQrKj0jYtw"],
+ ["letisk(?:o|u|a) (?:v )?Krabi", "Letisko Krabi", "Krabi International Airport", "ChIJUTiTiTiSUTARsDpfC70jAg8"],
+ ["Railay", "Railay", "Railay Beach", "ChIJi-WSB57qUTARgVAhfLGL2GE"],
+ ["Phi Phi", "Phi Phi", "Phi Phi Islands", "ChIJDT1Odr4gTjARcZ9UGni4nb8"],
+ ["Horúci vodopád", "Horúci vodopád", "Krabi Hot Springs Waterfall", "ChIJOwMaF-8dUjAR2d62c50_k8s"],
+ ["Emerald Pool", "Emerald Pool", "Emerald Pool Krabi", "ChIJ_6eLjQ0cUjAR7kXSfRh6n60"],
+ ["Suvarnabhumi", "Letisko Suvarnabhumi", "Suvarnabhumi Airport", "ChIJTydCFXdnHTERB3oVT1UZDRI"],
+ ["Miracle Lounge", "Miracle Lounge", "Miracle Lounge Suvarnabhumi Domestic"],
+ ["Phaya Thai", "Phaya Thai (stanica)", "Phaya Thai Station", "ChIJq6paC8qe4jARc870JwI3e88"],
+ ["Wat Pho", "Wat Pho", "Wat Pho", "ChIJgcxFcQWZ4jARLsIR9Qia9H0"],
+ ["Grand Palace", "Grand Palace", "The Grand Palace Bangkok", "ChIJPzZsMU6Z4jARQUzvk913bCo"],
+ ["Chinatown|Yaowarat", "Chinatown (Yaowarat)", "Yaowarat Road Bangkok", "ChIJ95Nh9yGZ4jARAjfcG2uIZFg"],
+ ["Saraphi", "Saraphi", "Saraphi Chiang Mai", "", 1],
+ ["Chiang Rai", "Chiang Rai", "Chiang Rai", "", 1],
+ ["Chiang Mai", "Chiang Mai", "Chiang Mai", "", 1],
+ ["Koh Phangan", "Koh Phangan", "Koh Phangan", "", 1],
+ ["(?:Koh )?Samui", "Koh Samui", "Koh Samui", "", 1],
+ ["Ao Nang", "Ao Nang", "Ao Nang Krabi", "", 1],
+ ["Krabi", "Krabi", "Krabi Thailand", "", 1],
+ ["Bangkok(?:u|e)?", "Bangkok", "Bangkok", "", 1]
+];
+
 /* ================= STATE ================= */
 const LS="thajsko-v2", K_META="thajsko-v2-sync", K_TOK="thajsko-gh-token";
 const DEF = () => ({v:2, budget:3500, rate:37, it:{}, add:[], del:[], days:{}, tips:{}, tip:{}, tipAdd:[], tipDel:[]});
@@ -515,6 +596,38 @@ const lbl = i => i.pack ? (i.buy && i.st===0 ? "treba kúpiť" : LBL_PACK[i.st])
 const threeState = i => i.pack ? !!i.buy : num(i.est)>0;
 const ICON_BULB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>';
 const ICON_EDIT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
+
+const ICON_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.3 7-11.5A7 7 0 0 0 5 9.5C5 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+
+/* ---- places → Google Maps ---- */
+const GEO_RE = new RegExp(GEO.map(g=>"("+g[0]+")").join("|"),"gi");
+const isWord = ch => !!ch && /[0-9A-Za-z\u00C0-\u024F]/.test(ch);
+const geoUrl = g => maps(g[2])+(g[3]?"&query_place_id="+g[3]:"");
+function geoFind(text){
+  const s=String(text==null?"":text), seen=new Set(), out=[];
+  let m; GEO_RE.lastIndex=0;
+  while((m=GEO_RE.exec(s))){
+    const end=m.index+m[0].length;
+    if(isWord(s[m.index-1]) || isWord(s[end])){ GEO_RE.lastIndex=m.index+1; continue; }
+    const g=GEO[m.slice(1).findIndex(x=>x!==undefined)];
+    if(!seen.has(g)){ seen.add(g); out.push({g:g, from:m.index, to:end}); }
+  }
+  return out;
+}
+// escaped text with the first mention of every place linked to Google Maps
+function geo(text){
+  const s=String(text==null?"":text);
+  let h="", at=0;
+  geoFind(s).forEach(x=>{
+    h+=esc(s.slice(at,x.from))+'<a class="geo" href="'+esc(geoUrl(x.g))+'" target="_blank" rel="noopener">'+esc(s.slice(x.from,x.to))+'</a>';
+    at=x.to;
+  });
+  return h+esc(s.slice(at));
+}
+function spots(text){
+  const l=geoFind(text).filter(x=>!x.g[4]);
+  return l.length ? '<div class="spots">'+l.map(x=>'<a class="spot" href="'+esc(geoUrl(x.g))+'" target="_blank" rel="noopener" aria-label="'+esc(x.g[1])+' — Google Maps">'+ICON_PIN+'<span>'+esc(x.g[1])+'</span></a>').join("")+'</div>' : "";
+}
 
 /* ---- items ---- */
 function items(){
@@ -638,18 +751,18 @@ function renderPlan(){
   let h="";
   PLACES.forEach(p=>{
     const c="var(--"+p.c+")", stay=p.stay && all.find(i=>i.id===p.stay), nTips=notesOf(p).length+tipsAt(p.id).length;
-    h+='<div class="leg" style="--c:'+c+'"><span class="dot"></span><b>'+esc(p.name)+'</b><span>'+esc(p.sub)+'</span><span class="fill"></span>'
+    h+='<div class="leg" style="--c:'+c+'"><span class="dot"></span><b>'+geo(p.name)+'</b><span>'+esc(p.sub)+'</span><span class="fill"></span>'
       + tipPill(p.id, nTips, p.name) + '</div>';
     if(stay) h+='<div class="stay"><button class="pill" type="button" data-open="'+esc(stay.id)+'" data-s="'+stay.st+'" aria-label="Ubytovanie: '+esc(stay.n)+' — '+LBL[stay.st]+'"><i></i><span>'+esc(stay.n)+'</span></button></div>';
     DAYS.filter(d=>d.p===p.id).map(dayOf).forEach(d=>{
       const dt=D(d.d), cls = dt<now ? " past" : +dt===+now ? " today" : "";
-      const lines=(d.l||[]).map(x=>'<li><span class="t">'+esc(x[0])+'</span><span>'+esc(x[1])+'</span></li>').join("");
+      const lines=(d.l||[]).map(x=>'<li><span class="t">'+esc(x[0])+'</span><span>'+geo(x[1])+'</span></li>').join("");
       const nT=tipsAt(d.d).length;
       const chips=(nT ? tipPill(d.d, nT, short(d.d)) : "") + all.filter(i=>i.day===d.d && i.id!==p.stay).map(i=>
         '<button class="pill" type="button" data-open="'+esc(i.id)+'" data-s="'+i.st+'" aria-label="'+esc(i.n)+' — '+LBL[i.st]+'"><i></i><span>'+esc(i.k||i.n)+'</span></button>').join("");
       h+='<article class="day'+cls+'" id="d-'+d.d+'" style="--c:'+c+'">'
         + '<div class="dt">'+short(d.d)+'<small>'+WD[dt.getDay()]+'</small></div><div>'
-        + '<div class="dayHead"><p class="place">'+esc(d.t)+(d.w?'<span class="tag">'+esc(d.w)+'</span>':'')+'</p>'
+        + '<div class="dayHead"><p class="place">'+geo(d.t)+(d.w?'<span class="tag">'+esc(d.w)+'</span>':'')+'</p>'
         + '<button class="edit" type="button" data-day="'+d.d+'" aria-label="Upraviť deň '+short(d.d)+'">'+ICON_EDIT+'</button></div>'
         + '<ul class="lines">'+lines+'</ul>'+(chips?'<div class="chips">'+chips+'</div>':'')+'</div></article>';
     });
@@ -757,6 +870,7 @@ function openItem(id, isNew){
     + '<input class="title" data-f="n" value="'+esc(i.n)+'" placeholder="Názov" aria-label="Názov">'
     + seg
     + '<div class="btnRow"><a class="btn" id="shLink" href="'+esc(u)+'" target="_blank" rel="noopener"'+(u?'':' hidden')+'>Otvoriť odkaz ↗</a></div>'
+    + (/google\.[a-z.]+\/maps|maps\.app\.goo\.gl/.test(u) ? "" : spots([i.n,i.s,i.note].filter(Boolean).join("\n")))
     + '<label>Detail<input data-f="s" value="'+esc(i.s)+'" placeholder="napr. 11. 2. · 12:30"></label>'
     + '<label>Poznámka<textarea data-f="note" placeholder="Čokoľvek, čo sa hodí vedieť">'+esc(i.note)+'</textarea></label>'
     + '<label>Odkaz<input data-f="u" value="'+esc(i.u)+'" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…"></label>'
@@ -785,9 +899,10 @@ function openDay(iso){
 
 function tipCard(t){
   const u=normUrl(t.u);
-  return '<article class="tip"><div class="tipHead"><h4>'+esc(t.n||"(bez názvu)")+'</h4>'
+  return '<article class="tip"><div class="tipHead"><h4>'+geo(t.n||"(bez názvu)")+'</h4>'
     + '<button class="edit" type="button" data-tipedit="'+esc(t.id)+'" aria-label="Upraviť tip — '+esc(t.n)+'">'+ICON_EDIT+'</button></div>'
-    + (t.m?'<div class="meta">'+esc(t.m)+'</div>':'') + (t.p?'<p>'+esc(t.p)+'</p>':'') + (t.w?'<div class="why">'+esc(t.w)+'</div>':'')
+    + (t.m?'<div class="meta">'+esc(t.m)+'</div>':'') + (t.p?'<p>'+geo(t.p)+'</p>':'') + (t.w?'<div class="why">'+geo(t.w)+'</div>':'')
+    + spots([t.n,t.p].filter(Boolean).join("\n"))
     + (u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t.ul||"Otvoriť odkaz")+' ↗</a>':'') + '</article>';
 }
 function openTips(at, editNotes){
@@ -804,7 +919,7 @@ function openTips(at, editNotes){
   }
   sheet(head("Rady a tipy") + '<h2>'+esc(title)+'</h2>'
     + cards.map(tipCard).join("")
-    + (notes.length ? (cards.length?'<h3>Praktické</h3>':'')+'<ul class="tips">'+notes.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>' : '')
+    + (notes.length ? (cards.length?'<h3>Praktické</h3>':'')+'<ul class="tips">'+notes.map(t=>'<li>'+geo(t)+'</li>').join("")+'</ul>' : '')
     + (!cards.length && !notes.length ? '<p class="note">Zatiaľ žiadne tipy.</p>' : '')
     + '<div class="btnRow"><button class="btn" type="button" data-tipnew="'+esc(at)+'">+ Pridať tip</button>'
     + (p?'<button class="btn ghost" type="button" data-tipsedit>Upraviť poznámky</button>':'')+'</div>'
@@ -829,6 +944,8 @@ function openLink(){
   sheet(head("Ukladanie pre oboch")
     + '<p class="note" style="margin:0 0 4px">Každá zmena sa hneď uloží do tohto prehliadača. Aby ju videl aj ten druhý, vlož sem raz GitHub token — potom sa každá zmena sama uloží do spoločnej verzie a pri otvorení stránky sa načíta.</p>'
     + '<label>GitHub token<input type="password" data-set="tok" value="'+esc(ls(K_TOK)||"")+'" placeholder="github_pat_…" autocomplete="off" spellcheck="false"></label>'
+    + (ls(K_TOK) ? '<div class="btnRow"><button class="btn" type="button" id="share">Kopírovať odkaz pre druhé zariadenie</button></div>'
+      + '<p class="note">Odkaz obsahuje token — kto ho má, môže plán meniť. Stačí ho raz otvoriť.</p>' : '')
     + '<div class="shFoot"><button class="btn danger" type="button" id="unlink">Odpojiť</button><button class="btn primary" type="button" data-close>Hotovo</button></div>',
     {link:true});
 }
@@ -883,6 +1000,12 @@ document.addEventListener("click", e=>{
   if(q("[data-tipsreset]") && ctx){ delete S.tips[ctx.tips]; touch(); openTips(ctx.tips); return; }
   if(q("#next")){ showTab("todo"); return; }
   if(q("#link")){ openLink(); return; }
+  if((el=q("#share"))){
+    const url=location.origin+location.pathname+"#t="+encodeURIComponent(ls(K_TOK)||"");
+    const done=ok=>{ el.textContent = ok ? "Skopírované ✓" : "Kopírovanie sa nepodarilo"; };
+    if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>done(true), ()=>done(false)); else done(false);
+    return;
+  }
   if(q("#unlink")){ ls(K_TOK,null); dlg.close(); return; }
 });
 
@@ -1076,13 +1199,21 @@ if(onTrip){
     if(document.readyState==="complete") go(); else window.addEventListener("load", go);
   }
 }
-// one-time setup link: …/#t=<token> stores the token in this browser and drops it from the address bar
+// Setup link: …/#t=<token> (or ?t=<token>; "token" and "pat" work too). A token in the address wins over the one saved
+// in this browser, is saved here and dropped from the address bar. Without one, the saved token stays as it is.
 function takeSetupLink(){
-  const m=location.hash.match(/^#t=(.+)$/);
-  if(!m) return false;
-  ls(K_TOK, decodeURIComponent(m[1]));
-  history.replaceState(null,"",location.pathname+location.search);
-  return true;
+  const parts=[new URLSearchParams(location.hash.slice(1)), new URLSearchParams(location.search)];
+  let tok="", hit=false;
+  parts.forEach(p=>["t","token","pat"].forEach(k=>{
+    if(!p.has(k)) return;
+    const v=p.get(k).trim(); hit=true; p.delete(k);
+    if(!tok && /^\w{20,}$/.test(v)) tok=v;
+  }));
+  if(!hit) return false;
+  const h=parts[0].toString(), q=parts[1].toString();
+  history.replaceState(null,"",location.pathname+(q?"?"+q:"")+(h?"#"+h:""));
+  if(tok) ls(K_TOK,tok);
+  return !!tok;
 }
 window.addEventListener("hashchange", ()=>{ if(takeSetupLink()){ net.err=""; sync(); } });
 takeSetupLink();
