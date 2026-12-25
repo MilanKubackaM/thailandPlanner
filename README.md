@@ -17,6 +17,10 @@ Krúžok pri položke prepína stav: prázdny = nezariadené / nezbalené, polov
 
 Ťuknutím na položku sa otvorí detail, kde sa dá upraviť všetko: názov, poznámka, odkaz, termín, deň v pláne, sumy. Položky a tipy sa dajú pridávať aj mazať, upraviť sa dá aj program dňa (ceruzka).
 
+### Miesta → Google Maps
+
+Názvy miest v pláne, tipoch a poznámkach sú odkazy do Google Maps; pod tipom a v detaile položky je aj ich zoznam. Rozpoznávajú sa podľa zoznamu `GEO` v `index.html`, takže fungujú aj v textoch upravených priamo v appke. Nové miesto treba do `GEO` pridať.
+
 ## Ukladanie
 
 Každá zmena sa uloží **hneď** — vždy do prehliadača (localStorage) a, ak je v prehliadači nastavený token, aj do spoločnej verzie pre oboch. Žiadne tlačidlo „Uložiť“.
@@ -31,13 +35,13 @@ Každá zmena sa uloží **hneď** — vždy do prehliadača (localStorage) a, a
 V stránke **nie je žiadny token** — statická stránka bez neho do repozitára zapisovať nemôže. Každý ho zadá raz na svojom zariadení:
 
 - dole v pätičke **Zapnúť ukladanie pre oboch**, alebo
-- jednorazovým odkazom `https://milankubackam.github.io/thailandPlanner/#t=TOKEN` (token sa uloží a z adresy zmizne).
+- odkazom `https://milankubackam.github.io/thailandPlanner/#t=TOKEN` (funguje aj `?t=TOKEN`). Token z adresy má prednosť pred uloženým, uloží sa v prehliadači a z adresy zmizne. Hotový odkaz sa dá skopírovať v pätičke cez **Token**. Radšej `#t=` — časť za `#` sa neposiela na server.
 
 Token treba vytvoriť ako **fine-grained personal access token** obmedzený na tento repozitár, s oprávnením **Contents: Read and write**.
 
 ## Štruktúra
 
 ```
-index.html                    — celá aplikácia v jednom súbore (obsah je v konštantách ITEMS, PACK, PLACES, TIPS, DAYS)
+index.html                    — celá aplikácia v jednom súbore (obsah je v konštantách ITEMS, PACK, PLACES, TIPS, DAYS, GEO)
 vetva data: checklist.json    — spoločný stav (len zmeny oproti východziemu obsahu)
 ```
