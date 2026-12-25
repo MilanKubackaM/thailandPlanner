@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "savedAt": "2026-11-17T20:00:00.000Z",
+  "savedAt": "2026-12-25T15:28:11.937Z",
   "state": {
     "v": 2,
     "budget": 3500,
@@ -15,7 +15,16 @@
     "days": {},
     "tips": {},
     "tip": {},
-    "tipAdd": [],
+    "tipAdd": [
+      {
+        "id": "t1798211882085",
+        "at": "2027-02-05",
+        "n": "Skuter",
+        "u": "https://www.google.com/maps/place/B-RIDER/@19.9079581,99.8096274,15z/data=!4m12!1m4!2m3!1schiang+rai+scooter+rental!5m1!4e9!3m6!1s0x30d706662d0fee1f:0xa4a2857a668e9294!8m2!3d19.9079581!4d99.8286818!15sChljaGlhbmcgcmFpIHNjb290ZXIgcmVudGFsWhsiGWNoaWFuZyByYWkgc2Nvb3RlciByZW50YWySARZzY29vdGVyX3JlbnRhbF9zZXJ2aWNlmgEkQ2hkRFNVaE5NRzluUzBWSlEwRm5TVU5zY0U4M2RYVjNSUkFC4AEA-gEECBkQMA!16s%2Fg%2F11c1rs7t7d?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
+        "p": "- 250 bath/den\n- 3000 bath zaloha cash \n- rezervovat cez whatsapp\n\n+66896366663",
+        "ul": "Google Maps"
+      }
+    ],
     "tipDel": []
   }
 }
